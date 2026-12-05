@@ -7,7 +7,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 @Controller
 @RequestMapping("/historial")
@@ -18,23 +20,8 @@ public class HistorialController {
 
     @GetMapping
     public String historial(Model model) {
-        model.addAttribute("bienes", historialService.listarBienes());
         model.addAttribute("oficinas", historialService.listarOficinas());
         return "historial";
-    }
-
-    @GetMapping("/bienes/{id}/excel")
-    public ResponseEntity<byte[]> exportarBienes(@PathVariable Long id) {
-        return historialService.findBienes(id).map(e -> {
-            byte[] excel = ExportService.generarExcel(
-                    e.getNombre(), e.getEsperados(), e.getEncontrados(), e.getSobrantes());
-            if (excel == null) return ResponseEntity.status(500).<byte[]>build();
-            String filename = ExportService.generarNombreArchivo(e.getNombre(), "xlsx");
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                    .body(excel);
-        }).orElse(ResponseEntity.notFound().<byte[]>build());
     }
 
     @GetMapping("/oficinas/{id}/excel")
@@ -51,22 +38,6 @@ public class HistorialController {
         }).orElse(ResponseEntity.notFound().<byte[]>build());
     }
 
-    /** Retomar un relevamiento de bienes desde el historial */
-    @GetMapping("/bienes/{id}/retomar")
-    public String retomarBienes(@PathVariable Long id, HttpSession session) {
-        return historialService.findBienes(id).map(e -> {
-            Relevamiento rel = historialService.toBienes(e);
-            session.setAttribute("relevamientoBienes", rel);
-            session.setAttribute("nombreRelevamiento", e.getNombre());
-            session.setAttribute("relevamientoActivo", true);
-            session.setAttribute("ultimoSerial", null);
-            session.setAttribute("historialBienesId", e.getId());
-            session.removeAttribute("yaGuardado");
-            return "redirect:/relevamiento";
-        }).orElse("redirect:/historial");
-    }
-
-    /** Retomar un relevamiento de oficinas desde el historial */
     @GetMapping("/oficinas/{id}/retomar")
     public String retomarOficina(@PathVariable Long id, HttpSession session) {
         return historialService.findOficina(id).map(e -> {

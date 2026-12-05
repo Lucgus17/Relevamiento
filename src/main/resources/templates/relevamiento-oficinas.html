@@ -100,7 +100,11 @@
             transition: opacity 0.2s ease, transform 0.15s ease, background 0.15s ease;
         }
 
-        .accordion-item:hover .btn-accion-empleado { opacity: 1; }
+        /* Empleado: los botones aparecen solo en el empleado bajo el cursor */
+        .accordion .accordion .accordion-item:hover > .accordion-header .btn-accion-empleado { opacity: 1; }
+        /* Oficina: solo cuando el cursor está sobre su propia barra (no al pasar por sus empleados) */
+        #accordionOficinas > .accordion-item > .accordion-header:hover .btn-accion-empleado { opacity: 1; }
+        .btn-accion-empleado:focus-visible { opacity: 1; }
 
         .btn-comentar-empleado { background: rgba(249,115,22,0.9); }
         .btn-comentar-empleado:hover { background: #ea6400; transform: scale(1.1); }
@@ -213,7 +217,7 @@
         /* ─── GRID EQUIPOS ─── */
         .equipos-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
             gap: 0.875rem;
             margin: 1rem 0;
             width: 100%;
@@ -235,7 +239,7 @@
             box-shadow: 0 4px 12px rgba(34,197,94,0.15);
         }
 
-        .equipo-card:hover .btn-trash { opacity: 1; }
+        .equipo-card:hover .btn-trash, .equipo-card:hover .btn-edit { opacity: 1; }
 
         .btn-trash {
             position: absolute; top: 0.5rem; right: 0.5rem;
@@ -245,6 +249,15 @@
         }
         .btn-trash:hover { background: #dc2626; transform: scale(1.1); }
         .btn-trash i { font-size: 0.875rem; }
+
+        .btn-edit {
+            position: absolute; top: 0.5rem; right: 2.6rem;
+            background: rgba(59,130,246,0.9); border: none; border-radius: 6px;
+            padding: 0.25rem 0.5rem; color: white; cursor: pointer;
+            transition: all 0.2s ease; opacity: 0; z-index: 5;
+        }
+        .btn-edit:hover { background: #2563eb; transform: scale(1.1); }
+        .btn-edit i { font-size: 0.875rem; }
 
         .equipo-icon-container { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
         .equipo-icon { width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.25rem; flex-shrink:0; }
@@ -286,6 +299,35 @@
             box-shadow: 0 0 0 3px rgba(249,115,22,0.15); background: #1a2535;
         }
 
+        /* ─── DETECCIÓN DE TIPO: aviso y cuadro de elección ─── */
+        .toast-detectado {
+            position: fixed; top: 20px; right: 20px; z-index: 9999;
+            background: #14532d; border: 1px solid #22c55e; color: #bbf7d0;
+            padding: 0.7rem 1.1rem; border-radius: 8px;
+            font-weight: 600; font-size: 0.9rem;
+            box-shadow: 0 4px 16px rgba(34,197,94,0.25);
+            animation: toastEntra 0.25s ease-out;
+            transition: opacity 0.35s ease;
+        }
+        .toast-detectado.saliendo { opacity: 0; }
+        @keyframes toastEntra {
+            from { transform: translateX(40px); opacity: 0; }
+            to   { transform: none; opacity: 1; }
+        }
+
+        .opciones-tipo { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }
+        .btn-tipo-opcion {
+            display: flex; align-items: center; gap: 0.5rem;
+            background: #1f2937; border: 1px solid #374151; color: #e5e7eb;
+            border-radius: 8px; padding: 0.65rem 0.8rem;
+            font-weight: 600; font-size: 0.9rem; text-align: left;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .btn-tipo-opcion:hover { border-color: #22c55e; background: #2d3748; }
+        .btn-tipo-opcion.sugerido, .btn-tipo-opcion.activo { border-color: #22c55e; background: rgba(34,197,94,0.1); }
+        div.btn-tipo-opcion { pointer-events: none; }
+        .btn-tipo-opcion .tag-sugerido { margin-left: auto; font-size: 0.68rem; color: #4ade80; font-weight: 600; }
+
         /* ─── BOX OFICINA ─── */
         .box { background:#111827; border:1px solid #374151; border-radius:10px; padding:1rem; }
         .box-title { font-size:.9rem; color:#9ca3af; margin-bottom:.75rem; }
@@ -312,12 +354,12 @@
             width: 100%;
             height: 250%;
             background: linear-gradient(
-                to bottom,
-                transparent 0%,
-                rgba(0, 255, 255, 0.12) 45%,
-                rgba(0, 255, 255, 0.25) 50%,
-                rgba(0, 255, 255, 0.12) 55%,
-                transparent 100%
+                    to bottom,
+                    transparent 0%,
+                    rgba(0, 255, 255, 0.12) 45%,
+                    rgba(0, 255, 255, 0.25) 50%,
+                    rgba(0, 255, 255, 0.12) 55%,
+                    transparent 100%
             );
             animation: scan 6s linear infinite;
             z-index: 0;
@@ -338,7 +380,7 @@
 
         .btn-success:hover {
             box-shadow: 0 0 20px rgba(0, 255, 120, 0.9),
-                        0 0 40px rgba(0, 255, 120, 0.7);
+            0 0 40px rgba(0, 255, 120, 0.7);
             transform: scale(1.05);
         }
 
@@ -389,6 +431,63 @@
         <!-- OFICINAS -->
         <div class="accordion" id="accordionOficinas"></div>
 
+    </div>
+</div>
+
+<!-- ════════ MODAL Elegir tipo de equipo (cuando el detector tiene dudas) ════════ -->
+<div class="modal fade" id="modalElegirTipo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-upc-scan me-2"></i>¿Qué equipo es?</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="info-label">Número de serie</div>
+                <div class="info-value mb-3" id="modalElegirTipoSerie"></div>
+                <p id="modalElegirTipoMensaje" style="color:#9ca3af;font-size:0.875rem;"></p>
+                <div id="modalElegirTipoBotones" class="opciones-tipo"></div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ════════ MODAL Datos del equipo (alta y edición de tipo, nombre e IP) ════════ -->
+<div class="modal fade" id="modalDatosEquipo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i><span id="modalDatosTitulo">Datos del equipo</span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="info-label">Número de serie</div>
+                <div class="info-value mb-3" id="modalDatosSerie"></div>
+
+                <div class="info-label">Tipo</div>
+                <div id="modalDatosTipo" class="opciones-tipo mb-3"></div>
+
+                <div id="modalDatosAyuda" style="color:#9ca3af;font-size:0.8rem;margin-bottom:0.75rem;">
+                    Datos opcionales: completalos ahora o dejalos vacíos y editalos después desde la tarjeta.
+                </div>
+                <div class="mb-3" id="modalDatosNombreWrap">
+                    <label class="info-label" for="modalDatosNombre">Nombre</label>
+                    <input id="modalDatosNombre" class="form-control form-control-sm" placeholder="Nombre del equipo" autocomplete="off">
+                </div>
+                <div class="mb-1" id="modalDatosIpWrap">
+                    <label class="info-label" for="modalDatosIp">IP</label>
+                    <input id="modalDatosIp" class="form-control form-control-sm" placeholder="Dirección IP" autocomplete="off">
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-outline-light" id="btnDatosOmitir">Agregar sin datos</button>
+                <button type="button" class="btn btn-success" id="btnDatosGuardar">Guardar</button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -524,7 +623,7 @@
          {
            nombre: "Oficina Central",
            empleados: [ { nombre, cargo, comentario, equipos: [{tipo, numeroSerie, nombre}] } ],
-           equiposOficina: [ {tipo, numeroSerie, nombre} ]   // IMPRESORA / ESCANER de ESA oficina
+           equiposOficina: [ {tipo, numeroSerie, nombre, ip} ]   // IMPRESORA / ESCANER de ESA oficina
          },
          ...
        ]
@@ -532,6 +631,15 @@
     let oficinas = [];
     let eliminarData = { tipo: '', indexOficina: -1, indexEmpleado: -1, indexEquipo: -1, serial: '', nombre: '' };
     let comentarioActivo = { indexOficina: -1, indexEmpleado: -1 };
+
+    // Tipos que acepta cada formulario (deben coincidir con los textos del detector en Java)
+    const TIPOS_EMPLEADO = ['CPU', 'Monitor', 'Teléfono IP', 'Cámara', 'Firma digital', 'Lector Optico'];
+    const TIPOS_OFICINA  = ['IMPRESORA', 'ESCANER'];
+    // Tipos que admiten nombre (y la impresora, además, IP)
+    const TIPOS_CON_DATOS = ['CPU', 'IMPRESORA', 'ESCANER'];
+
+    // Evita procesar otra serie mientras se detecta/pregunta el tipo de la anterior
+    let procesandoSerie = false;
 
     const iconosEquipo = {
         'CPU':           { icon: 'bi-cpu',         class: 'icon-cpu' },
@@ -556,23 +664,114 @@
             .replace(/"/g, '&quot;');
     }
 
+    /* ═════════════ DETECCIÓN DE TIPO POR NÚMERO DE SERIE ═════════════ */
+
+    function mostrarToast(texto) {
+        const t = document.createElement('div');
+        t.className = 'toast-detectado';
+        t.innerHTML = '<i class="bi bi-magic"></i> ';
+        t.appendChild(document.createTextNode(texto));
+        document.body.appendChild(t);
+        setTimeout(() => t.classList.add('saliendo'), 2200);
+        setTimeout(() => t.remove(), 2600);
+    }
+
+    async function clasificarSerial(serie) {
+        try {
+            const res = await fetch('/oficinas/clasificar?serial=' + encodeURIComponent(serie), { cache: 'no-store' });
+            if (!res.ok) throw new Error('Error al clasificar');
+            return await res.json();
+        } catch (err) {
+            console.error(err);
+            return null;
+        }
+    }
+
+    // Muestra el cuadro de elección. Devuelve el tipo elegido, o null si se cancela.
+    function preguntarTipo(serie, permitidos, sugeridos, mensaje) {
+        return new Promise(resolve => {
+            const el = document.getElementById('modalElegirTipo');
+            document.getElementById('modalElegirTipoSerie').textContent = serie;
+            document.getElementById('modalElegirTipoMensaje').textContent = mensaje;
+
+            const cont = document.getElementById('modalElegirTipoBotones');
+            cont.innerHTML = '';
+
+            let elegido = null;
+            const modal = bootstrap.Modal.getOrCreateInstance(el);
+
+            const sug = sugeridos.filter(t => permitidos.includes(t));
+            const ordenados = [...sug, ...permitidos.filter(t => !sug.includes(t))];
+
+            ordenados.forEach(t => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn-tipo-opcion' + (sug.includes(t) ? ' sugerido' : '');
+                b.innerHTML = `<i class="bi ${getIconoEquipo(t).icon}"></i> ${t}` +
+                    (sug.includes(t) ? '<span class="tag-sugerido">sugerido</span>' : '');
+                b.onclick = () => { elegido = t; modal.hide(); };
+                cont.appendChild(b);
+            });
+
+            el.addEventListener('hidden.bs.modal', () => resolve(elegido), { once: true });
+            modal.show();
+        });
+    }
+
+    // Devuelve el tipo final para la serie (detectado o elegido por el usuario), o null si cancela.
+    async function resolverTipo(serie, permitidos) {
+        const r = await clasificarSerial(serie);
+
+        if (!r) {
+            return preguntarTipo(serie, permitidos, [],
+                'No se pudo consultar el detector. Elegí el tipo manualmente:');
+        }
+
+        if (r.estado === 'AUTO') {
+            if (permitidos.includes(r.tipo)) {
+                mostrarToast('Detectado: ' + r.tipo + (r.marca ? ' (' + r.marca + ')' : ''));
+                return r.tipo;
+            }
+            const donde = TIPOS_OFICINA.includes(r.tipo) ? 'Equipamiento de oficina' : 'los equipos del empleado';
+            return preguntarTipo(serie, permitidos, [],
+                'Esta serie parece de tipo ' + r.tipo + (r.marca ? ' (' + r.marca + ')' : '') +
+                ', que se carga en ' + donde + '. Si igual querés cargarla acá, elegí el tipo:');
+        }
+
+        if (r.estado === 'DUDA') {
+            return preguntarTipo(serie, permitidos, r.candidatos || [],
+                'No hay certeza sobre este equipo. Elegí el tipo:');
+        }
+
+        return preguntarTipo(serie, permitidos, [],
+            'No reconozco este formato de serie. Elegí el tipo:');
+    }
+
+    /* ═════════════ TARJETAS DE EQUIPO ═════════════ */
+
     function renderEquipoCard(eq, indexOficina, indexEmpleado, indexEquipo) {
         const icono = getIconoEquipo(eq.tipo);
-        const tipoEliminar = indexEmpleado >= 0 ? 'usuario' : 'oficina';
+        const contexto = indexEmpleado >= 0 ? 'usuario' : 'oficina';
+        const serieJs = escapeHtml(eq.numeroSerie.replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
         return `
         <div class="equipo-card">
-            <button class="btn-trash" onclick="prepararEliminarEquipo('${tipoEliminar}', ${indexOficina}, ${indexEmpleado}, ${indexEquipo}, '${eq.numeroSerie.replace(/'/g, "\\'")}')">
+            <button type="button" class="btn-edit" title="Editar"
+                    onclick="abrirEditarEquipo('${contexto}', ${indexOficina}, ${indexEmpleado}, ${indexEquipo})">
+                <i class="bi bi-pencil-fill"></i>
+            </button>
+            <button type="button" class="btn-trash" title="Eliminar"
+                    onclick="prepararEliminarEquipo('${contexto}', ${indexOficina}, ${indexEmpleado}, ${indexEquipo}, '${serieJs}')">
                 <i class="bi bi-trash3-fill"></i>
             </button>
             <div class="equipo-icon-container">
                 <div class="equipo-icon ${icono.class}"><i class="bi ${icono.icon}"></i></div>
-                <div class="equipo-tipo">${eq.tipo}</div>
+                <div class="equipo-tipo">${escapeHtml(eq.tipo)}</div>
             </div>
             <div class="equipo-info">
                 <div class="info-label">S/N</div>
-                <div class="info-value">${eq.numeroSerie}</div>
-                ${eq.nombre ? `<div class="equipo-nombre"><div class="info-label" style="margin-top:0.75rem;">Nombre</div><div class="info-value">${eq.nombre}</div></div>` : ''}
-                ${eq.ip ? `<div class="equipo-nombre"><div class="info-label" style="margin-top:0.75rem;">IP</div><div class="info-value">${eq.ip}</div></div>` : ''}
+                <div class="info-value">${escapeHtml(eq.numeroSerie)}</div>
+                ${eq.nombre ? `<div class="equipo-nombre"><div class="info-label" style="margin-top:0.75rem;">Nombre</div><div class="info-value">${escapeHtml(eq.nombre)}</div></div>` : ''}
+                ${eq.ip ? `<div class="equipo-nombre"><div class="info-label" style="margin-top:0.75rem;">IP</div><div class="info-value">${escapeHtml(eq.ip)}</div></div>` : ''}
             </div>
         </div>`;
     }
@@ -762,24 +961,6 @@
         }
     }
 
-    function toggleCamposOficina(indexOficina) {
-        const tipo = document.getElementById('tipoOficina-' + indexOficina).value;
-        const ipContainer = document.getElementById('ipOficinaContainer-' + indexOficina);
-        const ipInput = document.getElementById('ipOficina-' + indexOficina);
-        if (!ipContainer || !ipInput) return;
-        ipContainer.style.display = tipo === 'IMPRESORA' ? 'block' : 'none';
-        if (tipo !== 'IMPRESORA') ipInput.value = '';
-    }
-
-    function toggleNombreUsuario(select) {
-        const form = select.closest('form');
-        const tipo = select.value;
-        const container = form.querySelector('.nombre-usuario-container');
-        const input = form.querySelector('.nombre-usuario-input');
-        container.style.display = tipo === 'CPU' ? 'block' : 'none';
-        if (tipo !== 'CPU') input.value = '';
-    }
-
     async function cargarDatos() {
         try {
             const timestamp = new Date().getTime();
@@ -850,25 +1031,10 @@
                         <div class="box mt-3">
                             <div class="box-title">Equipamiento de Oficina (Impresoras / Escáneres)</div>
                             <div id="listaOficinaEquipos-${i}" class="mb-3"></div>
-                            <form onsubmit="agregarEquipoOficina(event, ${i})" class="row g-2 align-items-end">
-                                <div class="col-md-2">
-                                    <select id="tipoOficina-${i}" class="form-select form-select-sm" onchange="toggleCamposOficina(${i})">
-                                        <option>IMPRESORA</option>
-                                        <option>ESCANER</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-3">
-                                    <input id="nombreOficina-${i}" class="form-control form-control-sm" placeholder="Nombre (opcional)">
-                                </div>
-                                <div class="col-md-2" id="ipOficinaContainer-${i}">
-                                    <input id="ipOficina-${i}" class="form-control form-control-sm" placeholder="IP (opcional)">
-                                </div>
-                                <div class="col-md-3">
-                                    <input id="serieOficina-${i}" class="form-control form-control-sm" placeholder="Número de serie" required>
-                                </div>
-                                <div class="col-md-2">
-                                    <button class="btn btn-success btn-sm w-100">Agregar</button>
-                                </div>
+                            <form onsubmit="agregarEquipo(event, 'oficina', ${i}, -1)" class="d-flex gap-2">
+                                <input class="form-control form-control-sm numero-serie-input"
+                                       placeholder="Escanear o escribir número de serie (impresora / escáner)" required autocomplete="off">
+                                <button class="btn btn-success btn-sm"><i class="bi bi-plus-circle"></i> Agregar</button>
                             </form>
                         </div>
 
@@ -880,7 +1046,6 @@
         oficinas.forEach((of, i) => {
             renderEmpleadosDeOficina(i);
             renderOficinaEquipos(i);
-            toggleCamposOficina(i);
         });
     }
 
@@ -950,26 +1115,10 @@
                     <div class="accordion-body">
                         <div class="equipos-container">${equiposHtml}</div>
                         <hr>
-                        <form onsubmit="agregarEquipoUsuario(event, ${indexOficina}, ${j})" class="row g-2 align-items-end">
-                            <div class="col-md-3">
-                                <select class="form-select form-select-sm equipo-tipo-select" onchange="toggleNombreUsuario(this)">
-                                    <option>CPU</option>
-                                    <option>Monitor</option>
-                                    <option>Teléfono IP</option>
-                                    <option>Cámara</option>
-                                    <option>Firma digital</option>
-                                    <option>Lector Optico</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3 nombre-usuario-container" style="display:block;">
-                                <input class="form-control form-control-sm nombre-usuario-input" placeholder="Nombre (opcional)">
-                            </div>
-                            <div class="col-md-4">
-                                <input class="form-control form-control-sm numero-serie-input" placeholder="Número de serie" required>
-                            </div>
-                            <div class="col-md-2">
-                                <button class="btn btn-success btn-sm w-100">Agregar</button>
-                            </div>
+                        <form onsubmit="agregarEquipo(event, 'usuario', ${indexOficina}, ${j})" class="d-flex gap-2">
+                            <input class="form-control form-control-sm numero-serie-input"
+                                   placeholder="Escanear o escribir número de serie" required autocomplete="off">
+                            <button class="btn btn-success btn-sm"><i class="bi bi-plus-circle"></i> Agregar</button>
                         </form>
                     </div>
                 </div>
@@ -1046,57 +1195,191 @@
         }
     }
 
-    async function agregarEquipoUsuario(e, indexOficina, indexEmpleado) {
+    /* ═════════════ DATOS DEL EQUIPO: ALTA Y EDICIÓN ═════════════ */
+
+    function camposDelTipo(tipo) {
+        return { nombre: TIPOS_CON_DATOS.includes(tipo), ip: tipo === 'IMPRESORA' };
+    }
+
+    // Modal de datos del equipo.
+    //  modo "nuevo":  el tipo ya está definido; permite "Agregar sin datos".
+    //  modo "editar": permite cambiar el tipo y corregir nombre / IP.
+    // Devuelve { tipo, nombre, ip }, o null si se cancela.
+    function abrirModalDatos({ modo, serie, tipo, permitidos, nombre = '', ip = '' }) {
+        return new Promise(resolve => {
+            const el = document.getElementById('modalDatosEquipo');
+            const inNombre = document.getElementById('modalDatosNombre');
+            const inIp = document.getElementById('modalDatosIp');
+            const btnGuardar = document.getElementById('btnDatosGuardar');
+            const btnOmitir = document.getElementById('btnDatosOmitir');
+            const contTipos = document.getElementById('modalDatosTipo');
+            const esNuevo = modo === 'nuevo';
+            const modal = bootstrap.Modal.getOrCreateInstance(el);
+            let tipoActual = tipo;
+            let resultado = null;
+
+            document.getElementById('modalDatosTitulo').textContent = esNuevo ? 'Datos del equipo' : 'Editar equipo';
+            document.getElementById('modalDatosSerie').textContent = serie;
+            inNombre.value = nombre || '';
+            inIp.value = ip || '';
+            btnGuardar.textContent = esNuevo ? 'Agregar' : 'Guardar';
+            btnOmitir.style.display = esNuevo ? 'inline-block' : 'none';
+
+            function actualizarCampos() {
+                const c = camposDelTipo(tipoActual);
+                document.getElementById('modalDatosNombreWrap').style.display = c.nombre ? 'block' : 'none';
+                document.getElementById('modalDatosIpWrap').style.display = c.ip ? 'block' : 'none';
+                document.getElementById('modalDatosAyuda').style.display = (c.nombre && esNuevo) ? 'block' : 'none';
+            }
+
+            function dibujarTipos() {
+                contTipos.innerHTML = '';
+                const lista = esNuevo ? [tipoActual] : permitidos;
+                lista.forEach(t => {
+                    const b = document.createElement(esNuevo ? 'div' : 'button');
+                    if (!esNuevo) b.type = 'button';
+                    b.className = 'btn-tipo-opcion' + (t === tipoActual ? ' activo' : '');
+                    b.innerHTML = `<i class="bi ${getIconoEquipo(t).icon}"></i> ${t}`;
+                    if (!esNuevo) b.onclick = () => { tipoActual = t; dibujarTipos(); actualizarCampos(); };
+                    contTipos.appendChild(b);
+                });
+            }
+
+            function armarDatos() {
+                const c = camposDelTipo(tipoActual);
+                return {
+                    tipo: tipoActual,
+                    nombre: c.nombre ? inNombre.value.trim() : '',
+                    ip: c.ip ? inIp.value.trim() : ''
+                };
+            }
+
+            btnGuardar.onclick = () => { resultado = armarDatos(); modal.hide(); };
+            btnOmitir.onclick = () => { resultado = { tipo: tipoActual, nombre: '', ip: '' }; modal.hide(); };
+            el.onkeydown = ev => {
+                if (ev.key === 'Enter' && (ev.target === inNombre || ev.target === inIp)) {
+                    ev.preventDefault();
+                    btnGuardar.click();
+                }
+            };
+
+            dibujarTipos();
+            actualizarCampos();
+
+            el.addEventListener('shown.bs.modal', () => {
+                if (camposDelTipo(tipoActual).nombre) inNombre.focus();
+            }, { once: true });
+            el.addEventListener('hidden.bs.modal', () => resolve(resultado), { once: true });
+            modal.show();
+        });
+    }
+
+    // Alta de un equipo a partir de un único campo: el número de serie.
+    // contexto: 'usuario' (equipos de un empleado) | 'oficina' (impresoras / escáneres)
+    async function agregarEquipo(e, contexto, indexOficina, indexEmpleado) {
         e.preventDefault();
-        const form = e.target;
-        const tipo  = form.querySelector('.equipo-tipo-select').value;
-        const serie = form.querySelector('.numero-serie-input').value;
-        const nombre = form.querySelector('.nombre-usuario-input').value;
+        if (procesandoSerie) return;
+
+        const input = e.target.querySelector('.numero-serie-input');
+        const serie = input.value.trim();
         if (!serie) return;
+        const permitidos = contexto === 'usuario' ? TIPOS_EMPLEADO : TIPOS_OFICINA;
+
+        procesandoSerie = true;
         try {
-            let body = `indexOficina=${indexOficina}&indexEmpleado=${indexEmpleado}&tipo=${encodeURIComponent(tipo)}&numeroSerie=${encodeURIComponent(serie)}`;
-            if (nombre) body += `&nombre=${encodeURIComponent(nombre)}`;
-            const res = await fetch('/oficinas/equipo-usuario', {
+            // 1) Tipo: se detecta solo, o se le pregunta al usuario si hay duda
+            const tipo = await resolverTipo(serie, permitidos);
+            if (!tipo) { input.focus(); input.select(); return; }
+
+            // 2) CPU / Impresora / Escáner: se ofrece cargar nombre (y la IP de la impresora)
+            let nombre = '', ip = '';
+            if (TIPOS_CON_DATOS.includes(tipo)) {
+                const datos = await abrirModalDatos({ modo: 'nuevo', serie, tipo, permitidos });
+                if (!datos) { input.focus(); input.select(); return; }   // canceló: no se agrega
+                nombre = datos.nombre;
+                ip = datos.ip;
+            }
+
+            // 3) Guardar
+            if (contexto === 'usuario') {
+                let body = `indexOficina=${indexOficina}&indexEmpleado=${indexEmpleado}&tipo=${encodeURIComponent(tipo)}&numeroSerie=${encodeURIComponent(serie)}`;
+                if (nombre) body += `&nombre=${encodeURIComponent(nombre)}`;
+                const res = await fetch('/oficinas/equipo-usuario', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body
+                });
+                if (!res.ok) throw new Error('Error');
+                oficinas[indexOficina].empleados[indexEmpleado].equipos.push({ tipo, numeroSerie: serie, nombre: nombre || null });
+                actualizarEquiposEmpleado(indexOficina, indexEmpleado);
+            } else {
+                const res = await fetch('/oficinas/equipo-oficina', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: `indexOficina=${indexOficina}&tipo=${encodeURIComponent(tipo)}&numeroSerie=${encodeURIComponent(serie)}&nombre=${encodeURIComponent(nombre)}&ip=${encodeURIComponent(ip)}`
+                });
+                if (!res.ok) throw new Error('Error');
+                oficinas[indexOficina].equiposOficina.push({ tipo, numeroSerie: serie, nombre: nombre || null, ip: ip || null });
+                renderOficinaEquipos(indexOficina);
+            }
+
+            input.value = '';
+            input.focus();
+        } catch(err) {
+            console.error(err);
+            alert('Error al agregar equipo');
+        } finally {
+            procesandoSerie = false;
+        }
+    }
+
+    // Edición de una tarjeta ya creada: corregir tipo, nombre o IP (el N/S no se toca)
+    async function abrirEditarEquipo(contexto, indexOficina, indexEmpleado, indexEquipo) {
+        if (procesandoSerie) return;
+        const lista = contexto === 'usuario'
+            ? oficinas[indexOficina].empleados[indexEmpleado].equipos
+            : oficinas[indexOficina].equiposOficina;
+        const eq = lista[indexEquipo];
+        if (!eq) return;
+        const permitidos = contexto === 'usuario' ? TIPOS_EMPLEADO : TIPOS_OFICINA;
+
+        procesandoSerie = true;
+        try {
+            const datos = await abrirModalDatos({
+                modo: 'editar', serie: eq.numeroSerie, tipo: eq.tipo, permitidos,
+                nombre: eq.nombre || '', ip: eq.ip || ''
+            });
+            if (!datos) return;
+
+            let url, body;
+            if (contexto === 'usuario') {
+                url = '/oficinas/equipo-usuario/actualizar';
+                body = `indexOficina=${indexOficina}&indexEmpleado=${indexEmpleado}&indexEquipo=${indexEquipo}` +
+                    `&tipo=${encodeURIComponent(datos.tipo)}&nombre=${encodeURIComponent(datos.nombre)}`;
+            } else {
+                url = '/oficinas/equipo-oficina/actualizar';
+                body = `indexOficina=${indexOficina}&indexEquipo=${indexEquipo}` +
+                    `&tipo=${encodeURIComponent(datos.tipo)}&nombre=${encodeURIComponent(datos.nombre)}&ip=${encodeURIComponent(datos.ip)}`;
+            }
+            const res = await fetch(url, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/x-www-form-urlencoded'},
                 body
             });
-            if (!res.ok) throw new Error('Error');
-            oficinas[indexOficina].empleados[indexEmpleado].equipos.push({ tipo, numeroSerie: serie, nombre: nombre || null });
-            actualizarEquiposEmpleado(indexOficina, indexEmpleado);
-            form.querySelector('.numero-serie-input').value = '';
-            form.querySelector('.nombre-usuario-input').value = '';
-            form.querySelector('.numero-serie-input').focus();
-        } catch(err) {
-            console.error(err);
-            alert('Error al agregar equipo');
-        }
-    }
+            const data = await res.json();
+            if (!res.ok || data.error) throw new Error(data.error || 'Error');
 
-    async function agregarEquipoOficina(e, indexOficina) {
-        e.preventDefault();
-        const tipo   = document.getElementById('tipoOficina-' + indexOficina).value;
-        const serie  = document.getElementById('serieOficina-' + indexOficina).value;
-        const nombre = document.getElementById('nombreOficina-' + indexOficina).value;
-        const ipInput = document.getElementById('ipOficina-' + indexOficina);
-        const ip = ipInput ? ipInput.value : '';
-        if (!serie) return;
-        try {
-            const res = await fetch('/oficinas/equipo-oficina', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                body: `indexOficina=${indexOficina}&tipo=${encodeURIComponent(tipo)}&numeroSerie=${encodeURIComponent(serie)}&nombre=${encodeURIComponent(nombre)}&ip=${encodeURIComponent(ip)}`
-            });
-            if (!res.ok) throw new Error('Error');
-            oficinas[indexOficina].equiposOficina.push({ tipo, numeroSerie: serie, nombre: nombre || null, ip: ip || null });
-            renderOficinaEquipos(indexOficina);
-            document.getElementById('serieOficina-' + indexOficina).value = '';
-            document.getElementById('nombreOficina-' + indexOficina).value = '';
-            if (ipInput) ipInput.value = '';
-            document.getElementById('serieOficina-' + indexOficina).focus();
+            eq.tipo = datos.tipo;
+            eq.nombre = datos.nombre || null;
+            eq.ip = datos.ip || null;
+
+            if (contexto === 'usuario') actualizarEquiposEmpleado(indexOficina, indexEmpleado);
+            else renderOficinaEquipos(indexOficina);
         } catch(err) {
             console.error(err);
-            alert('Error al agregar equipo');
+            alert('Error al guardar los cambios');
+        } finally {
+            procesandoSerie = false;
         }
     }
 

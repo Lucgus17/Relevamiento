@@ -1,16 +1,19 @@
 package org.example;
 
+import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
-
-import jakarta.servlet.http.HttpSession;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
 
 @Controller
 @RequestMapping("/oficinas")
@@ -47,6 +50,18 @@ public class OficinaController {
         } catch (Exception ex) {
             logger.severe("Error en autoguardado de oficina: " + ex.getMessage());
         }
+    }
+
+    // ── DETECCIÓN DE TIPO POR NÚMERO DE SERIE ─────────────────
+
+    /**
+     * Devuelve { estado: AUTO | DUDA | DESCONOCIDO, tipo, marca, candidatos, serial }.
+     * La pantalla lo usa para asignar el tipo solo (AUTO) o preguntarle al usuario.
+     */
+    @GetMapping("/clasificar")
+    @ResponseBody
+    public ClasificadorSerial.Resultado clasificar(@RequestParam String serial) {
+        return ClasificadorSerial.clasificar(serial);
     }
 
     @GetMapping("/data")
@@ -287,7 +302,7 @@ public class OficinaController {
             @RequestParam String tipo,
             @RequestParam String numeroSerie,
             @RequestParam(required = false) String nombre,
-            @RequestParam(required = false) String ip,     // ← nuevo
+            @RequestParam(required = false) String ip,
             HttpSession session
     ) {
         try {
@@ -344,6 +359,79 @@ public class OficinaController {
         } catch (Exception ex) {
             logger.severe("Error al eliminar equipo de oficina: " + ex.getMessage());
             return "redirect:/oficinas/relevamiento";
+        }
+    }
+
+    // ── EDICIÓN DE EQUIPOS YA CARGADOS (tipo, nombre, IP) ─────
+
+    /** Corrige el tipo y/o el nombre de un equipo de empleado. El N/S no se modifica. */
+    @PostMapping("/equipo-usuario/actualizar")
+    @ResponseBody
+    public Map<String, String> actualizarEquipoUsuario(
+            @RequestParam int indexOficina,
+            @RequestParam int indexEmpleado,
+            @RequestParam int indexEquipo,
+            @RequestParam String tipo,
+            @RequestParam(defaultValue = "") String nombre,
+            HttpSession session
+    ) {
+        Map<String, String> response = new HashMap<>();
+        try {
+            RelevamientoOficina rel = obtenerRelevamiento(session);
+            Oficina oficina = rel.getOficina(indexOficina);
+            if (oficina == null || indexEmpleado < 0 || indexEmpleado >= oficina.getEmpleados().size()) {
+                response.put("error", "Empleado inválido");
+                return response;
+            }
+            List<EquipoUsuario> equipos = oficina.getEmpleados().get(indexEmpleado).getEquipos();
+            if (indexEquipo < 0 || indexEquipo >= equipos.size() || tipo.isBlank()) {
+                response.put("error", "Equipo inválido");
+                return response;
+            }
+            EquipoUsuario actual = equipos.get(indexEquipo);
+            String nombreFinal = nombre.isBlank() ? null : nombre.trim();
+            equipos.set(indexEquipo, new EquipoUsuario(tipo.trim(), actual.getNumeroSerie(), nombreFinal));
+            autoguardarOficina(session);
+            response.put("ok", "true");
+            return response;
+        } catch (Exception ex) {
+            logger.severe("Error al actualizar equipo de usuario: " + ex.getMessage());
+            response.put("error", "Error al guardar");
+            return response;
+        }
+    }
+
+    /** Corrige el tipo, nombre y/o IP de un equipo de oficina (impresora/escáner). El N/S no se modifica. */
+    @PostMapping("/equipo-oficina/actualizar")
+    @ResponseBody
+    public Map<String, String> actualizarEquipoOficina(
+            @RequestParam int indexOficina,
+            @RequestParam int indexEquipo,
+            @RequestParam String tipo,
+            @RequestParam(defaultValue = "") String nombre,
+            @RequestParam(defaultValue = "") String ip,
+            HttpSession session
+    ) {
+        Map<String, String> response = new HashMap<>();
+        try {
+            RelevamientoOficina rel = obtenerRelevamiento(session);
+            Oficina oficina = rel.getOficina(indexOficina);
+            if (oficina == null || indexEquipo < 0 || indexEquipo >= oficina.getEquiposOficina().size() || tipo.isBlank()) {
+                response.put("error", "Equipo inválido");
+                return response;
+            }
+            EquipoOficina actual = oficina.getEquiposOficina().get(indexEquipo);
+            String nombreFinal = nombre.isBlank() ? null : nombre.trim();
+            String ipFinal = ip.isBlank() ? null : ip.trim();
+            oficina.getEquiposOficina().set(indexEquipo,
+                    new EquipoOficina(tipo.trim(), actual.getNumeroSerie(), nombreFinal, ipFinal));
+            autoguardarOficina(session);
+            response.put("ok", "true");
+            return response;
+        } catch (Exception ex) {
+            logger.severe("Error al actualizar equipo de oficina: " + ex.getMessage());
+            response.put("error", "Error al guardar");
+            return response;
         }
     }
 

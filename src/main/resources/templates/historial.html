@@ -28,10 +28,9 @@
             text-transform: uppercase;
             letter-spacing: 0.08em;
             margin-bottom: 0.9rem;
+            background: rgba(34,197,94,0.12);
+            color: #4ade80;
         }
-
-        .label-bienes   { background: rgba(59,130,246,0.15); color: #60a5fa; }
-        .label-oficinas { background: rgba(34,197,94,0.12);  color: #4ade80; }
 
         .card-table {
             background: #111827;
@@ -77,9 +76,6 @@
             white-space: nowrap;
             display: inline-block;
         }
-        .stats-pill .v-esp { color: #60a5fa; font-weight: 700; }
-        .stats-pill .v-enc { color: #4ade80; font-weight: 700; }
-        .stats-pill .v-sob { color: #f87171; font-weight: 700; }
         .stats-pill .v-emp { color: #4ade80; font-weight: 700; }
         .stats-pill .v-ofi { color: #f97316; font-weight: 700; }
         .stats-pill .v-cod { color: #fccb05; font-weight: 700; }
@@ -154,58 +150,12 @@
         <a href="/" class="btn-back"><i class="bi bi-house"></i> Inicio</a>
     </div>
 
-    <!-- BIENES -->
-    <div class="mb-5">
-        <div class="section-label label-bienes">
-            <i class="bi bi-upc-scan"></i> Relevamientos de Bienes
-        </div>
-        <div th:if="${#lists.isEmpty(bienes)}" class="empty-state">
-            <i class="bi bi-inbox"></i>Sin relevamientos de bienes registrados
-        </div>
-        <div th:unless="${#lists.isEmpty(bienes)}" class="card-table">
-            <table>
-                <thead>
-                <tr>
-                    <th>Nombre</th>
-                    <th>Fecha</th>
-                    <th>Estadísticas</th>
-                    <th></th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="r : ${bienes}">
-                    <td class="nombre-cell" th:text="${r.nombre}"></td>
-                    <td class="fecha-cell"  th:text="${r.fechaFormateada}"></td>
-                    <td>
-                        <span class="stats-pill">
-                            <span class="v-cod" th:text="${#lists.size(r.oficinas)}"></span> Oficinas ·
-                            <span class="v-emp" th:text="${r.totalEmpleados}"></span> Empleados ·
-                            <span class="v-ofi" th:text="${r.totalEquiposOficina}"></span> Eq. Oficinas
-                        </span>
-                    </td>
-                    <td>
-                        <div class="acciones">
-                            <a th:href="@{/historial/bienes/{id}/retomar(id=${r.id})}" class="btn-retomar">
-                                <i class="bi bi-play-circle"></i> Retomar
-                            </a>
-                            <a th:href="@{/historial/bienes/{id}/excel(id=${r.id})}" class="btn-dl">
-                                <i class="bi bi-file-earmark-excel"></i> Excel
-                            </a>
-                        </div>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- OFICINAS -->
     <div>
-        <div class="section-label label-oficinas">
+        <div class="section-label">
             <i class="bi bi-building"></i> Relevamientos de Oficinas
         </div>
         <div th:if="${#lists.isEmpty(oficinas)}" class="empty-state">
-            <i class="bi bi-inbox"></i>Sin relevamientos de oficinas registrados
+            <i class="bi bi-inbox"></i>Sin relevamientos registrados
         </div>
         <div th:unless="${#lists.isEmpty(oficinas)}" class="card-table">
             <table>
@@ -222,13 +172,11 @@
                     <td class="nombre-cell" th:text="${r.nombre}"></td>
                     <td class="fecha-cell"  th:text="${r.fechaFormateada}"></td>
                     <td>
-                    <td>
                         <span class="stats-pill">
                             <span class="v-cod" th:text="${#lists.size(r.oficinas)}"></span> Oficinas ·
                             <span class="v-emp" th:text="${r.totalEmpleados}"></span> Empleados ·
                             <span class="v-ofi" th:text="${r.totalEquiposOficina}"></span> Eq. Oficinas
                         </span>
-                    </td>
                     </td>
                     <td>
                         <div class="acciones">
